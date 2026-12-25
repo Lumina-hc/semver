@@ -1,0 +1,659 @@
+use sys::byte_len as _len
+use sys::slice as _slice
+use sys::ord as _ord
+
+fn _is_digit(c: string) bool {
+	let o: i32 = _ord(c)
+	back o >= 48 and o <= 57
+}
+
+fn _is_alpha(c: string) bool {
+	let o: i32 = _ord(c)
+	if o >= 65 and o <= 90 {
+		back true
+	}
+	if o >= 97 and o <= 122 {
+		back true
+	}
+	back false
+}
+
+fn _is_id_char(c: string) bool {
+	if _is_digit(c) or _is_alpha(c) {
+		back true
+	}
+	back c == "-"
+}
+
+fn _all_digits(s: string) bool {
+	if s == "" {
+		back false
+	}
+	let n: i32 = _len(s)
+	let i: i32 = 0
+	while i < n {
+		if not _is_digit(_slice(s, i, i + 1)) {
+			back false
+		}
+		i = i + 1
+	}
+	back true
+}
+
+fn _valid_num(s: string) bool {
+	if not _all_digits(s) {
+		back false
+	}
+	if _len(s) > 1 and _slice(s, 0, 1) == "0" {
+		back false
+	}
+	back true
+}
+
+fn _split_char(s: string, sep: string) []string {
+	let r: []string = []
+	let n: i32 = _len(s)
+	let start: i32 = 0
+	let i: i32 = 0
+	while i < n {
+		if _slice(s, i, i + 1) == sep {
+			r = push(r, _slice(s, start, i))
+			start = i + 1
+		}
+		i = i + 1
+	}
+	r = push(r, _slice(s, start, n))
+	back r
+}
+
+fn _find_char(s: string, ch: string) i32 {
+	let n: i32 = _len(s)
+	let i: i32 = 0
+	while i < n {
+		if _slice(s, i, i + 1) == ch {
+			back i
+		}
+		i = i + 1
+	}
+	back 0 - 1
+}
+
+fn _is_ws(c: string) bool {
+	if c == " " or c == "\t" or c == "\n" {
+		back true
+	}
+	back _ord(c) == 13
+}
+
+fn _trim(s: string) string {
+	let n: i32 = _len(s)
+	let a: i32 = 0
+	while a < n {
+		if _is_ws(_slice(s, a, a + 1)) {
+			a = a + 1
+		} else {
+			halt
+		}
+	}
+	let b: i32 = n
+	while b > a {
+		if _is_ws(_slice(s, b - 1, b)) {
+			b = b - 1
+		} else {
+			halt
+		}
+	}
+	back _slice(s, a, b)
+}
+
+fn _valid_ids(s: string, strict_num: bool) bool {
+	if s == "" {
+		back false
+	}
+	let parts: []string = _split_char(s, ".")
+	for p in parts {
+		if p == "" {
+			back false
+		}
+		let n: i32 = _len(p)
+		let i: i32 = 0
+		while i < n {
+			if not _is_id_char(_slice(p, i, i + 1)) {
+				back false
+			}
+			i = i + 1
+		}
+		if strict_num and _all_digits(p) {
+			if _len(p) > 1 and _slice(p, 0, 1) == "0" {
+				back false
+			}
+		}
+	}
+	back true
+}
+
+fn _split_meta(v: string) []string {
+	let bp: i32 = _find_char(v, "+")
+	let head: string = v
+	let build: string = ""
+	if bp >= 0 {
+		head = _slice(v, 0, bp)
+		build = _slice(v, bp + 1, _len(v))
+	}
+	let dp: i32 = _find_char(head, "-")
+	let core: string = head
+	let pre: string = ""
+	if dp >= 0 {
+		core = _slice(head, 0, dp)
+		pre = _slice(head, dp + 1, _len(head))
+	}
+	let r: []string = []
+	r = push(r, core)
+	r = push(r, pre)
+	r = push(r, build)
+	r = push(r, head)
+	back r
+}
+
+fn is_valid(v: string) bool {
+	if v == "" {
+		back false
+	}
+	let m: []string = _split_meta(v)
+	let core: string = m[0]
+	let pre: string = m[1]
+	let build: string = m[2]
+	let head: string = m[3]
+	let parts: []string = _split_char(core, ".")
+	if len(parts) != 3 {
+		back false
+	}
+	for p in parts {
+		if not _valid_num(p) {
+			back false
+		}
+	}
+	let dp: i32 = _find_char(head, "-")
+	if dp >= 0 {
+		if pre == "" {
+			back false
+		}
+		if not _valid_ids(pre, true) {
+			back false
+		}
+	}
+	if _find_char(v, "+") >= 0 {
+		if build == "" {
+			back false
+		}
+		if not _valid_ids(build, false) {
+			back false
+		}
+	}
+	back true
+}
+
+fn _num_at(v: string, idx: i32) i32 {
+	let m: []string = _split_meta(v)
+	let parts: []string = _split_char(m[0], ".")
+	if idx < 0 or idx >= len(parts) {
+		back 0 - 1
+	}
+	let s: string = parts[idx]
+	let n: i32 = _len(s)
+	let r: i32 = 0
+	let i: i32 = 0
+	while i < n {
+		r = r * 10 + (_ord(_slice(s, i, i + 1)) - 48)
+		i = i + 1
+	}
+	back r
+}
+
+fn major(v: string) i32 {
+	back _num_at(v, 0)
+}
+
+fn minor(v: string) i32 {
+	back _num_at(v, 1)
+}
+
+fn patch(v: string) i32 {
+	back _num_at(v, 2)
+}
+
+fn prerelease(v: string) string {
+	back _split_meta(v)[1]
+}
+
+fn build(v: string) string {
+	back _split_meta(v)[2]
+}
+
+fn core(v: string) string {
+	back _split_meta(v)[0]
+}
+
+fn is_stable(v: string) bool {
+	if not is_valid(v) {
+		back false
+	}
+	back prerelease(v) == ""
+}
+
+fn _cmp_str(a: string, b: string) i32 {
+	let na: i32 = _len(a)
+	let nb: i32 = _len(b)
+	let lim: i32 = na
+	if nb < lim {
+		lim = nb
+	}
+	let i: i32 = 0
+	while i < lim {
+		let ca: i32 = _ord(_slice(a, i, i + 1))
+		let cb: i32 = _ord(_slice(b, i, i + 1))
+		if ca < cb {
+			back 0 - 1
+		}
+		if ca > cb {
+			back 1
+		}
+		i = i + 1
+	}
+	if na < nb {
+		back 0 - 1
+	}
+	if na > nb {
+		back 1
+	}
+	back 0
+}
+
+fn _cmp_numstr(a: string, b: string) i32 {
+	if _len(a) < _len(b) {
+		back 0 - 1
+	}
+	if _len(a) > _len(b) {
+		back 1
+	}
+	let c: i32 = _cmp_str(a, b)
+	if c < 0 {
+		back 0 - 1
+	}
+	if c > 0 {
+		back 1
+	}
+	back 0
+}
+
+fn _cmp_id(a: string, b: string) i32 {
+	let an: bool = _all_digits(a)
+	let bn: bool = _all_digits(b)
+	if an and bn {
+		back _cmp_numstr(a, b)
+	}
+	if an {
+		back 0 - 1
+	}
+	if bn {
+		back 1
+	}
+	let c: i32 = _cmp_str(a, b)
+	if c < 0 {
+		back 0 - 1
+	}
+	if c > 0 {
+		back 1
+	}
+	back 0
+}
+
+fn _cmp_pre(a: string, b: string) i32 {
+	if a == "" and b == "" {
+		back 0
+	}
+	if a == "" {
+		back 1
+	}
+	if b == "" {
+		back 0 - 1
+	}
+	let pa: []string = _split_char(a, ".")
+	let pb: []string = _split_char(b, ".")
+	let na: i32 = len(pa)
+	let nb: i32 = len(pb)
+	let lim: i32 = na
+	if nb < lim {
+		lim = nb
+	}
+	let i: i32 = 0
+	while i < lim {
+		let c: i32 = _cmp_id(pa[i], pb[i])
+		if c != 0 {
+			back c
+		}
+		i = i + 1
+	}
+	if na < nb {
+		back 0 - 1
+	}
+	if na > nb {
+		back 1
+	}
+	back 0
+}
+
+fn compare(a: string, b: string) i32 {
+	let va: bool = is_valid(a)
+	let vb: bool = is_valid(b)
+	if not va and not vb {
+		back 0
+	}
+	if not va {
+		back 0 - 1
+	}
+	if not vb {
+		back 1
+	}
+	let m: []string = _split_meta(a)
+	let n: []string = _split_meta(b)
+	let ca: []string = _split_char(m[0], ".")
+	let cb: []string = _split_char(n[0], ".")
+	let i: i32 = 0
+	while i < 3 {
+		let c: i32 = _cmp_numstr(ca[i], cb[i])
+		if c != 0 {
+			back c
+		}
+		i = i + 1
+	}
+	back _cmp_pre(m[1], n[1])
+}
+
+fn gt(a: string, b: string) bool {
+	back compare(a, b) > 0
+}
+
+fn lt(a: string, b: string) bool {
+	back compare(a, b) < 0
+}
+
+fn eq(a: string, b: string) bool {
+	back compare(a, b) == 0
+}
+
+fn gte(a: string, b: string) bool {
+	back compare(a, b) >= 0
+}
+
+fn lte(a: string, b: string) bool {
+	back compare(a, b) <= 0
+}
+
+fn bump_major(v: string) string {
+	back $"{major(v) + 1}.0.0"
+}
+
+fn bump_minor(v: string) string {
+	back $"{major(v)}.{minor(v) + 1}.0"
+}
+
+fn bump_patch(v: string) string {
+	back $"{major(v)}.{minor(v)}.{patch(v) + 1}"
+}
+
+fn release(v: string) string {
+	back core(v)
+}
+
+fn _fill(s: string) string {
+	if is_valid(s) {
+		back s
+	}
+	if _find_char(s, "-") >= 0 or _find_char(s, "+") >= 0 {
+		back ""
+	}
+	let parts: []string = _split_char(s, ".")
+	if len(parts) > 3 {
+		back ""
+	}
+	let r: string = ""
+	let i: i32 = 0
+	while i < 3 {
+		if i > 0 {
+			r = r + "."
+		}
+		if i < len(parts) {
+			if not _valid_num(parts[i]) {
+				back ""
+			}
+			r = r + parts[i]
+		} else {
+			r = r + "0"
+		}
+		i = i + 1
+	}
+	back r
+}
+
+fn _is_wild(s: string) bool {
+	back s == "*" or s == "x" or s == "X"
+}
+
+fn _pair(lo: string, hi: string) []string {
+	let r: []string = []
+	r = push(r, lo)
+	r = push(r, hi)
+	back r
+}
+
+fn _any_range() []string {
+	let r: []string = []
+	r = push(r, "*")
+	back r
+}
+
+fn _wild_range(s: string) []string {
+	let none: []string = []
+	let parts: []string = _split_char(s, ".")
+	if len(parts) > 3 {
+		back none
+	}
+	if _is_wild(parts[0]) {
+		back _any_range()
+	}
+	if not _valid_num(parts[0]) {
+		back none
+	}
+	let ma: i32 = major(parts[0] + ".0.0")
+	if len(parts) == 1 {
+		back _pair($"{ma}.0.0", $"{ma + 1}.0.0")
+	}
+	if _is_wild(parts[1]) {
+		back _pair($"{ma}.0.0", $"{ma + 1}.0.0")
+	}
+	if not _valid_num(parts[1]) {
+		back none
+	}
+	let mi: i32 = minor(parts[0] + "." + parts[1] + ".0")
+	if len(parts) == 2 {
+		back _pair($"{ma}.{mi}.0", $"{ma}.{mi + 1}.0")
+	}
+	if _is_wild(parts[2]) {
+		back _pair($"{ma}.{mi}.0", $"{ma}.{mi + 1}.0")
+	}
+	if not _valid_num(parts[2]) {
+		back none
+	}
+	back _pair($"{ma}.{mi}.{patch(parts[0] + "." + parts[1] + "." + parts[2])}", "")
+}
+
+fn _range_ge_lt(v: string, lo: string, hi: string) bool {
+	if compare(v, lo) < 0 {
+		back false
+	}
+	if hi != "" {
+		if compare(v, hi) >= 0 {
+			back false
+		}
+	}
+	back true
+}
+
+fn _match_simple(v: string, rest: string, op: string) bool {
+	if rest == "" {
+		back false
+	}
+	if is_valid(rest) {
+		let cv: i32 = compare(v, rest)
+		if op == "=" {
+			back cv == 0
+		}
+		if op == ">" {
+			back cv > 0
+		}
+		back cv < 0
+	}
+	let rng: []string = _wild_range(rest)
+	if len(rng) == 0 {
+		back false
+	}
+	if rng[0] == "*" {
+		back op == "="
+	}
+	if rng[1] != "" {
+		if op == "=" {
+			back _range_ge_lt(v, rng[0], rng[1])
+		}
+		if op == ">" {
+			back compare(v, rng[1]) >= 0
+		}
+		back compare(v, rng[0]) < 0
+	}
+	let f: string = _fill(rest)
+	if f == "" {
+		back false
+	}
+	let c: i32 = compare(v, f)
+	if op == "=" {
+		back c == 0
+	}
+	if op == ">" {
+		back c > 0
+	}
+	back c < 0
+}
+
+fn _match_one(v: string, tok: string) bool {
+	if tok == "" {
+		back true
+	}
+	if _is_wild(tok) {
+		back true
+	}
+	if _len(tok) >= 2 {
+		let p2: string = _slice(tok, 0, 2)
+		if p2 == ">=" or p2 == "<=" {
+			let rest: string = _trim(_slice(tok, 2, _len(tok)))
+			let f: string = _fill(rest)
+			if f == "" {
+				back false
+			}
+			let c: i32 = compare(v, f)
+			if p2 == ">=" {
+				back c >= 0
+			}
+			back c <= 0
+		}
+	}
+	let p1: string = _slice(tok, 0, 1)
+	if p1 == ">" or p1 == "<" or p1 == "=" {
+		let rest: string = _trim(_slice(tok, 1, _len(tok)))
+		back _match_simple(v, rest, p1)
+	}
+	if p1 == "^" or p1 == "~" {
+		let rest: string = _trim(_slice(tok, 1, _len(tok)))
+		let rng: []string = _wild_range(rest)
+		if len(rng) == 0 {
+			back false
+		}
+		if rng[0] == "*" {
+			back true
+		}
+		let lo: string = rng[0]
+		let np: i32 = len(_split_char(rest, "."))
+		let ma: i32 = major(lo)
+		let mi: i32 = minor(lo)
+		let pa: i32 = patch(lo)
+		let hi: string = ""
+		if p1 == "~" {
+			if np == 1 {
+				hi = $"{ma + 1}.0.0"
+			} else {
+				hi = $"{ma}.{mi + 1}.0"
+			}
+		} else {
+			if ma > 0 {
+				hi = $"{ma + 1}.0.0"
+			} else {
+				if np == 1 {
+					hi = "1.0.0"
+				} else {
+					if mi > 0 {
+						hi = $"0.{mi + 1}.0"
+					} else {
+						if np == 2 {
+							hi = "0.1.0"
+						} else {
+							hi = $"0.0.{pa + 1}"
+						}
+					}
+				}
+			}
+		}
+		back _range_ge_lt(v, lo, hi)
+	}
+	back _match_simple(v, tok, "=")
+}
+
+fn _split_tokens(req: string) []string {
+	let r: []string = []
+	let by_comma: []string = _split_char(req, ",")
+	for chunk in by_comma {
+		let cur: string = ""
+		let n: i32 = _len(chunk)
+		let i: i32 = 0
+		while i < n {
+			let c: string = _slice(chunk, i, i + 1)
+			if c == " " or c == "\t" {
+				if cur != "" {
+					r = push(r, cur)
+					cur = ""
+				}
+			} else {
+				cur = cur + c
+			}
+			i = i + 1
+		}
+		if cur != "" {
+			r = push(r, cur)
+		}
+	}
+	back r
+}
+
+fn satisfies(v: string, req: string) bool {
+	if not is_valid(v) {
+		back false
+	}
+	let toks: []string = _split_tokens(req)
+	if len(toks) == 0 {
+		back true
+	}
+	for t in toks {
+		if not _match_one(v, t) {
+			back false
+		}
+	}
+	back true
+}
