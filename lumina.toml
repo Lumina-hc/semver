@@ -1,7 +1,7 @@
 [package]
 name = "semver"
 version = "0.1.0"
-description = "Semantic Versioning 2.0.0 for LuminaLang: parse, validate, compare, bump and match version ranges."
+description = "Semantic Versioning (SemVer) for LuminaLang: parse, validate, compare, bump and match version ranges."
 license = "Apache-2.0"
 authors = ["Lumina-hc"]
 tags = ["semver", "version", "compare", "range"]
